@@ -90,3 +90,16 @@ test("rejects malformed CSV and enforces file and row limits", async () => {
   assert.throws(() => parseProspectCsv("company,contact\nA,A\nB,B\n", { maxRows: 1 }), /row import limit/);
   assert.throws(() => parseProspectCsv("company,contact\nA,A\n", { maxBytes: 5 }), /5 MB import limit/);
 });
+
+
+test("maps common spreadsheet headings into the prospect import schema", async () => {
+  const { mapProspectCsvRows, parseProspectCsv } = await import("../../.test-build/lib/prospecting/import-validation.js");
+  const parsed = parseProspectCsv("Company,Contact,Mobile Number,Email Address,Source Name,Collection Purpose\nExample Ltd,Asha,9876543210,asha@example.com,Referral,Respond to requested business enquiry\n");
+  const [row] = mapProspectCsvRows(parsed);
+  assert.equal(row.companyName, "Example Ltd");
+  assert.equal(row.contactName, "Asha");
+  assert.equal(row.phone, "9876543210");
+  assert.equal(row.email, "asha@example.com");
+  assert.equal(row.sourceName, "Referral");
+  assert.equal(row.purpose, "Respond to requested business enquiry");
+});
