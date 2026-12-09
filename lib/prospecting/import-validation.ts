@@ -42,7 +42,7 @@ const clean = (value: string | null | undefined) => (value ?? "").trim();
 export function normalizeProspectPhone(value: string | null | undefined): string | null {
   const raw = clean(value);
   if (!raw) return null;
-  const hasPlus = raw.startsWith("+");
+  const hasExplicitInternationalPrefix = raw.startsWith("+") || raw.startsWith("00");
   let digits = raw.replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
 
@@ -51,7 +51,7 @@ export function normalizeProspectPhone(value: string | null | undefined): string
   else if (digits.length === 11 && digits.startsWith("0") && /^[6-9]/.test(digits.slice(1))) digits = `91${digits.slice(1)}`;
   else if (digits.length === 12 && digits.startsWith("91") && /^[6-9]/.test(digits.slice(2))) {
     // Already in India country-code form.
-  } else if (hasPlus && digits.length >= 8 && digits.length <= 15) {
+  } else if (hasExplicitInternationalPrefix && digits.length >= 8 && digits.length <= 15) {
     // Preserve explicitly international numbers in E.164 form.
   } else {
     return null;
