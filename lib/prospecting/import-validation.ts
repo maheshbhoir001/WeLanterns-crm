@@ -123,3 +123,74 @@ export function reviewProspectImportRows(rows: readonly ProspectImportRow[]): Re
     };
   });
 }
+
+
+export type ProspectCsvParseOptions = {
+  maxBytes?: number;
+  maxRows?: number;
+};
+
+export type ProspectCsvParseResult = {
+  headers: string[];
+  rows: Record<string, string>[];
+};
+
+export function parseProspectCsv(input: string, options: ProspectCsvParseOptions = {}): ProspectCsvParseResult {
+  const maxBytes = options.maxBytes ?? 5 * 1024 * 1024;
+  const maxRows = options.maxRows ?? 10_000;
+  const source = input.replace(/^\uFEFF/, "");
+  if (new TextEncoder().encode(source).length > maxBytes) throw new Error("CSV exceeds the 5 MB import limit.");
+  if (!source.trim()) throw new Error("CSV file is empty.");
+
+  const records: string[][] = [];
+  let record: string[] = [];
+  let field = "";
+  let quoted = false;
+
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (quoted) {
+      if (char === '"' && source[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        field += char;
+      }
+      continue;
+    }
+
+    if (char === '"' && field.length === 0) {
+      quoted = true;
+    } else if (char === ",") {
+      record.push(field);
+      field = "";
+    } else if (char === "\n" || char === "\r") {
+      record.push(field);
+      field = "";
+      if (record.some((value) => value.trim() !== "")) records.push(record);
+      record = [];
+      if (char === "\r" && source[index + 1] === "\n") index += 1;
+    } else {
+      field += char;
+    }
+  }
+
+  if (quoted) throw new Error("CSV contains an unclosed quoted field.");
+  record.push(field);
+  if (record.some((value) => value.trim() !== "")) records.push(record);
+  if (records.length < 2) throw new Error("CSV must include a header and at least one data row.");
+
+  const headers = records[0].map((header) => header.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  if (headers.some((header) => !header)) throw new Error("CSV contains an empty column heading.");
+  if (new Set(headers).size !== headers.length) throw new Error("CSV contains duplicate column headings.");
+  if (records.length - 1 > maxRows) throw new Error(`CSV exceeds the ${maxRows.toLocaleString("en-IN")} row import limit.`);
+
+  const rows = records.slice(1).map((values, index) => {
+    if (values.length !== headers.length) throw new Error(`CSV row ${index + 2} has ${values.length} columns; expected ${headers.length}.`);
+    return Object.fromEntries(headers.map((header, column) => [header, values[column].trim()]));
+  });
+
+  return { headers, rows };
+}
