@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowUpRight, BarChart3, BriefcaseBusiness, Building2, ChartNoAxesCombined,
   CheckSquare, ChevronDown, Download, FileText, HandCoins, LayoutDashboard,
-  ListTodo, LogOut, Users, WalletCards,
+  ListTodo, LogOut, MessageCircle, Users, WalletCards,
 } from "lucide-react";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { signOutAction } from "@/app/actions/auth";
@@ -29,6 +29,7 @@ export function DashboardNavigation({ role, verticals }: { role: LeadRole; verti
   const admin = role === "super_admin" || role === "group_admin";
   const permittedVerticals = verticals.flatMap((name) => verticalSlugs[name] ? [[name, verticalSlugs[name]] as const] : []);
   const links = [
+    ...(admin ? [["WhatsApp", "/dashboard/whatsapp", MessageCircle] as const] : []),
     ...(admin ? [["Revenue", "/dashboard/revenue", HandCoins] as const] : []),
     ["Reports", "/dashboard/reports", ChartNoAxesCombined] as const,
     ["Exports", "/dashboard/exports", Download] as const,
