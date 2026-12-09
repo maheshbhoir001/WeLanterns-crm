@@ -213,7 +213,7 @@ export function mapProspectCsvRows(parsed: ProspectCsvParseResult): ProspectImpo
   return parsed.rows.map((row) => {
     const mapped: Record<string, string | null> = {};
     for (const [field, aliases] of Object.entries(csvHeaderAliases)) {
-      const matchedHeader = aliases.find((alias) => Object.hasOwn(row, alias));
+      const matchedHeader = aliases.find((alias) => Object.prototype.hasOwnProperty.call(row, alias));
       mapped[field] = matchedHeader ? row[matchedHeader] : null;
     }
     return mapped as ProspectImportRow;
