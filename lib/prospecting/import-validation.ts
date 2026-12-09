@@ -194,3 +194,28 @@ export function parseProspectCsv(input: string, options: ProspectCsvParseOptions
 
   return { headers, rows };
 }
+
+
+const csvHeaderAliases = {
+  companyName: ["company_name", "company", "business_name", "organization"],
+  contactName: ["contact_name", "contact", "person_name", "name"],
+  designation: ["designation", "job_title", "title"],
+  phone: ["phone", "phone_number", "mobile", "mobile_number", "contact_number"],
+  email: ["email", "email_address", "e_mail"],
+  website: ["website", "company_website", "domain"],
+  industry: ["industry", "sector"],
+  sourceName: ["source", "source_name", "lead_source"],
+  sourceUrl: ["source_url", "source_reference"],
+  purpose: ["purpose", "collection_purpose", "business_purpose"],
+} as const;
+
+export function mapProspectCsvRows(parsed: ProspectCsvParseResult): ProspectImportRow[] {
+  return parsed.rows.map((row) => {
+    const mapped: Record<string, string | null> = {};
+    for (const [field, aliases] of Object.entries(csvHeaderAliases)) {
+      const matchedHeader = aliases.find((alias) => Object.hasOwn(row, alias));
+      mapped[field] = matchedHeader ? row[matchedHeader] : null;
+    }
+    return mapped as ProspectImportRow;
+  });
+}
