@@ -63,3 +63,30 @@ test("reports malformed contact channels and keeps the row out of staging", () =
   assert.ok(row.issues.some((issue) => issue.code === "invalid_phone"));
   assert.ok(row.issues.some((issue) => issue.code === "invalid_email"));
 });
+
+
+test("parses BOM-prefixed CSV with quoted commas and escaped quotes", async () => {
+  const { parseProspectCsv } = await import("../../.test-build/lib/prospecting/import-validation.js");
+  const parsed = parseProspectCsv('\uFEFFcompany_name,contact_name,notes\r\n"Example, India","Asha","Said ""call later"""\r\n');
+  assert.deepEqual(parsed.headers, ["company_name", "contact_name", "notes"]);
+  assert.deepEqual(parsed.rows[0], {
+    company_name: "Example, India",
+    contact_name: "Asha",
+    notes: 'Said "call later"',
+  });
+});
+
+test("preserves newlines inside quoted CSV cells", async () => {
+  const { parseProspectCsv } = await import("../../.test-build/lib/prospecting/import-validation.js");
+  const parsed = parseProspectCsv('company_name,contact_name,notes\n"Example Ltd","Asha","Line one\nLine two"\n');
+  assert.equal(parsed.rows[0].notes, "Line one\nLine two");
+});
+
+test("rejects malformed CSV and enforces file and row limits", async () => {
+  const { parseProspectCsv } = await import("../../.test-build/lib/prospecting/import-validation.js");
+  assert.throws(() => parseProspectCsv('company,contact\n"Unclosed,Asha'), /unclosed quoted field/);
+  assert.throws(() => parseProspectCsv("company,company\nA,A\n"), /duplicate column headings/);
+  assert.throws(() => parseProspectCsv("company,contact\nA,A,extra\n"), /expected 2/);
+  assert.throws(() => parseProspectCsv("company,contact\nA,A\nB,B\n", { maxRows: 1 }), /row import limit/);
+  assert.throws(() => parseProspectCsv("company,contact\nA,A\n", { maxBytes: 5 }), /5 MB import limit/);
+});
